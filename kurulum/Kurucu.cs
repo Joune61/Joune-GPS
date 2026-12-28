@@ -1,7 +1,6 @@
-﻿// Joune_GPS dosyalarını kurar ve kaldırır; Vodka klasörünü bulur.
+﻿// Modun dosyalarını portun klasörüne kurar ve kaldırır.
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -9,6 +8,15 @@ using System.Text.RegularExpressions;
 public static class Kurucu
 {
     const string Onek = "scripts/";
+
+    // Betiğin adı (uzantısız). Ses klasörü de aynı adı taşır.
+    public static readonly string Mod = BetikAdi();
+
+    static string BetikAdi()
+    {
+        foreach (var ad in Dosyalar()) if (ad.EndsWith(".luau", StringComparison.Ordinal)) return ad.Substring(Onek.Length, ad.Length - Onek.Length - 5);
+        throw new InvalidOperationException("Mod dosyası yok");
+    }
 
     // Uygulamanın içinde taşınan dosyalar: "scripts/..." -> aynı göreli yol
     public static List<string> Dosyalar()
@@ -30,9 +38,9 @@ public static class Kurucu
         }
     }
 
-    static string Yol(string vodka, string ad)
+    static string Yol(string klasor, string ad)
     {
-        return Path.Combine(vodka, ad.Replace('/', Path.DirectorySeparatorChar));
+        return Path.Combine(klasor, ad.Replace('/', Path.DirectorySeparatorChar));
     }
 
     public static string YedekAdi(string yol)
@@ -48,16 +56,6 @@ public static class Kurucu
         if (eski.Length != veri.Length) return false;
         for (int i = 0; i < veri.Length; i++) if (eski[i] != veri[i]) return false;
         return true;
-    }
-
-    public static bool VodkaMi(string klasor)
-    {
-        try
-        {
-            return !string.IsNullOrWhiteSpace(klasor) && Path.IsPathRooted(klasor) &&
-                (File.Exists(Path.Combine(klasor, "vodka.exe")) || File.Exists(Path.Combine(klasor, "vodka-launcher.exe")));
-        }
-        catch (ArgumentException) { return false; }
     }
 
     public static bool ViseVarMi(string klasor)
@@ -78,50 +76,39 @@ public static class Kurucu
         catch (UnauthorizedAccessException) { return null; }
     }
 
-    public static bool OyunAcikMi(string klasor)
+    static string BetikYolu(string klasor) { return Path.Combine(klasor, "scripts", Mod + ".luau"); }
+
+    public static bool KuruluMu(string klasor) { return File.Exists(BetikYolu(klasor)); }
+
+    static void Denetle(string klasor)
     {
-        foreach (var p in Process.GetProcessesByName("vodka"))
-            using (p)
-            {
-                try { if (string.Equals(Path.GetDirectoryName(p.MainModule.FileName), klasor.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return true; }
-                catch (Exception) { return true; /* yolu okunamıyorsa açık say */ }
-            }
-        return false;
+        if (Portlar.Tani(klasor) == null) throw new InvalidOperationException(Dil.Al("yanlis"));
     }
 
-    public static bool KuruluMu(string klasor)
+    // Modun kendi ses klasöründe önceki sürümlerden kalan sesler.
+    static List<string> EskiSesler(string klasor)
     {
-        return File.Exists(Path.Combine(klasor, "scripts", "Joune_GPS.luau"));
+        var eski = new List<string>();
+        var kok = Path.Combine(klasor, "scripts", Mod);
+        if (!Directory.Exists(kok)) return eski;
+        var yeni = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ad in Dosyalar()) yeni.Add(Yol(klasor, ad));
+        foreach (var f in Directory.GetFiles(kok, "*", SearchOption.AllDirectories))
+            if (!yeni.Contains(f) && (f.EndsWith(".wav", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".opus", StringComparison.OrdinalIgnoreCase))) eski.Add(f);
+        return eski;
     }
 
-    // Önce Vodka'nın kendi ayarına, sonra alışılmış yere bakar. Bulamazsa boş döner.
-    public static string VodkaBul(string ayarDosyasi, string yerelKlasor)
-    {
-        try
-        {
-            if (File.Exists(ayarDosyasi))
-            {
-                var e = Regex.Match(File.ReadAllText(ayarDosyasi), "\"larpExe\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
-                if (e.Success)
-                {
-                    var klasor = Path.GetDirectoryName(Regex.Unescape(e.Groups[1].Value));
-                    if (VodkaMi(klasor)) return klasor;
-                }
-            }
-        }
-        catch (Exception) { /* ayar okunamazsa alışılmış yer denenir */ }
-        var olagan = Path.Combine(yerelKlasor, "VODKA");
-        return VodkaMi(olagan) ? olagan : "";
-    }
+    // VISE menüsünden kapatılmış kopya; yanında yenisi dururken iki kez yüklenmesin.
+    static string KapaliKopya(string klasor) { return Path.Combine(klasor, "scripts", ".disabled", Mod + ".luau"); }
 
     // Dosyaları yazar. Değiştirilmiş eski betik varsa yedeğini alır ve yedeğin adını döndürür (yoksa null).
-    public static string Kur(string vodka)
+    public static string Kur(string klasor)
     {
-        if (!VodkaMi(vodka)) throw new InvalidOperationException("Bu klasörde Vodka bulunamadı.");
+        Denetle(klasor);
         string yedek = null;
         foreach (var ad in Dosyalar())
         {
-            var hedef = Yol(vodka, ad);
+            var hedef = Yol(klasor, ad);
             var veri = Oku(ad);
             Directory.CreateDirectory(Path.GetDirectoryName(hedef));
             if (File.Exists(hedef))
@@ -136,22 +123,32 @@ public static class Kurucu
             File.WriteAllBytes(hedef, veri);
         }
         foreach (var ad in Dosyalar())
-            if (!Ayni(Yol(vodka, ad), Oku(ad))) throw new IOException("Dosya doğru yazılamadı: " + ad);
+            if (!Ayni(Yol(klasor, ad), Oku(ad))) throw new IOException(string.Format(Dil.Al("yazilamadi"), ad));
+        foreach (var f in EskiSesler(klasor)) File.Delete(f);
+        if (File.Exists(KapaliKopya(klasor))) File.Delete(KapaliKopya(klasor));
         return yedek;
     }
 
     // Yalnızca bu modun dosyalarını siler. Ses klasörü başka dosya içeriyorsa yerinde kalır.
-    public static int Kaldir(string vodka)
+    public static int Kaldir(string klasor)
     {
-        if (!VodkaMi(vodka)) throw new InvalidOperationException("Bu klasörde Vodka bulunamadı.");
+        Denetle(klasor);
         int silinen = 0;
         foreach (var ad in Dosyalar())
         {
-            var hedef = Yol(vodka, ad);
+            var hedef = Yol(klasor, ad);
             if (File.Exists(hedef)) { File.Delete(hedef); silinen++; }
         }
-        var sesler = Path.Combine(vodka, "scripts", "Joune_GPS");
-        if (Directory.Exists(sesler) && Directory.GetFileSystemEntries(sesler).Length == 0) Directory.Delete(sesler);
+        foreach (var f in EskiSesler(klasor)) { File.Delete(f); silinen++; }
+        if (File.Exists(KapaliKopya(klasor))) { File.Delete(KapaliKopya(klasor)); silinen++; }
+        BosKlasoruSil(Path.Combine(klasor, "scripts", Mod));
         return silinen;
+    }
+
+    static void BosKlasoruSil(string klasor)
+    {
+        if (!Directory.Exists(klasor)) return;
+        foreach (var alt in Directory.GetDirectories(klasor)) BosKlasoruSil(alt);
+        if (Directory.GetFileSystemEntries(klasor).Length == 0) Directory.Delete(klasor);
     }
 }

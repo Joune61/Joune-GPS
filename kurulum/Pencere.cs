@@ -1,8 +1,10 @@
-﻿// Joune_GPS kurulum penceresi. Yönetici izni istemez; internete yalnızca VISE sürümünü denetlemek ve VISE'ı indirmek için bağlanır.
+// Kurulum penceresi. Yönetici izni istemez; internete yalnızca VISE sürümünü denetlemek ve VISE'ı indirmek için bağlanır.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,14 +13,14 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using Path = System.IO.Path;
 
-[assembly: AssemblyTitle("Joune_GPS Kurulum")]
-[assembly: AssemblyProduct("Joune_GPS")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyTitle("Joune GPS Kurulum")]
+[assembly: AssemblyProduct("Joune GPS")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 public class Pencere
@@ -27,35 +29,53 @@ public class Pencere
 
     public readonly Window W;
     readonly Func<CancellationToken, Task<ViseSurum>> surumSor;
+    readonly Func<List<Bulunan>> portAra;
     readonly CancellationTokenSource kapaninca = new CancellationTokenSource();
-    string klasor;
+    readonly string modAdi;
+    readonly List<Port> portlar = new List<Port>();       // seçim listesiyle aynı sırada
+    readonly List<string> klasorler = new List<string>(); // o satırın klasörü; bulunmadıysa null
+    bool dolduruluyor, araniyor, denetleniyor;
     ViseSurum sonSurum;     // GitHub'daki son sürüm; henüz bilinmiyorsa null
-    bool denetleniyor;      // GitHub yanıtı bekleniyor
     string soruldu = "";    // VISE sorusu aynı klasör için kendiliğinden yalnızca bir kez çıkar
     Is durum = Is.Bos;
     TaskCompletionSource<bool> yanit;
     IInputElement oncekiOdak;
 
-    static readonly Brush Yesil = Renk("#FF4BE3A0"), Sari = Renk("#FFFFC35A"), Kirmizi = Renk("#FFFF5C7A"), Gri = Renk("#66FFFFFF");
+    static readonly Brush Yesil = Renk("#5FBF8A"), Sari = Renk("#D9A84E"), Kirmizi = Renk("#D9616B"), Gri = Renk("#55555D");
     static Brush Renk(string k) { var b = (Brush)new BrushConverter().ConvertFromString(k); b.Freeze(); return b; }
 
     T Bul<T>(string ad) where T : class { return (T)W.FindName(ad); }
     TextBlock Yazi(string ad) { return Bul<TextBlock>(ad); }
     Button Dugme(string ad) { return Bul<Button>(ad); }
+    ComboBox Secim { get { return Bul<ComboBox>("PortSec"); } }
 
-    public Pencere(string baslangic, Func<CancellationToken, Task<ViseSurum>> surumKaynagi)
+    Port SeciliPort { get { return portlar[Math.Max(0, Secim.SelectedIndex)]; } }
+    public string Klasor { get { return klasorler[Math.Max(0, Secim.SelectedIndex)]; } }
+
+    public Pencere(Func<List<Bulunan>> portKaynagi, Func<CancellationToken, Task<ViseSurum>> surumKaynagi)
     {
-        klasor = baslangic;
+        portAra = portKaynagi;
         surumSor = surumKaynagi;
-        using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Pencere.xaml"))
-            W = (Window)XamlReader.Load(s);
-        Manzara.Ciz(Bul<Canvas>("Manzara"));
+        using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Pencere.xaml")) W = (Window)XamlReader.Load(s);
+        using (var s = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("ad.txt"))) modAdi = s.ReadToEnd().Trim();
+        W.Title = modAdi + " Kurulum";
+        Yazi("ModAdi").Text = modAdi;
+        Yazi("ModAlt").Text = Dil.Al("alt." + Kurucu.Mod);
+        Yazi("PortEtiket").Text = Dil.Al("port");
+        Yazi("KlasorEtiket").Text = Dil.Al("klasor");
+        foreach (var ad in new[] { "Alta", "Kapat" })
+        {
+            Dugme(ad).ToolTip = Dil.Al(ad.ToLowerInvariant());
+            System.Windows.Automation.AutomationProperties.SetName(Dugme(ad), Dil.Al(ad.ToLowerInvariant()));
+        }
+        System.Windows.Automation.AutomationProperties.SetName(Secim, Dil.Al("port"));
+        Dugme("Kaldir").Content = Dil.Al("kaldir");
 
-        foreach (var ad in new[] { "Tutamac", "Tutamac2" })
-            Bul<Border>(ad).MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) W.DragMove(); };
+        Bul<Border>("Tutamac").MouseLeftButtonDown += (s, e) => { if (e.ButtonState == MouseButtonState.Pressed) W.DragMove(); };
         Dugme("Alta").Click += (s, e) => W.WindowState = WindowState.Minimized;
         Dugme("Kapat").Click += (s, e) => W.Close();
-        Dugme("VodkaSec").Click += async (s, e) => { if (Sec()) await ViseOner(false); };
+        Secim.SelectionChanged += async (s, e) => { if (dolduruluyor) return; Mesaj(""); Yenile(); await ViseOner(false); };
+        Dugme("KlasorSec").Click += async (s, e) => { if (Sec()) await ViseOner(false); };
         Dugme("ViseDugme").Click += async (s, e) => { if (sonSurum == null) await Denetle(); else await ViseOner(true); };
         Dugme("Kur").Click += async (s, e) => await ModKur();
         Dugme("Kaldir").Click += async (s, e) => await ModKaldir();
@@ -65,16 +85,51 @@ public class Pencere
         W.StateChanged += (s, e) => { if (W.WindowState == WindowState.Maximized) W.WindowState = WindowState.Normal; };
         W.Closing += (s, e) =>
         {
-            if (durum == Is.Kuruyor) { e.Cancel = true; Mesaj("VISE kuruluyor. Yarım kalmaması için bitmesini bekle."); return; }
+            if (durum == Is.Kuruyor) { e.Cancel = true; Mesaj(Dil.Al("bekle")); return; }
             kapaninca.Cancel();
         };
-        W.Loaded += async (s, e) =>
-        {
-            W.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
-            await Denetle();
-        };
+        W.Loaded += async (s, e) => await Basla();
+        Doldur(new List<Bulunan>(), null);
+    }
+
+    public async Task Basla()
+    {
+        araniyor = true;
         Yenile();
+        Mesaj(Dil.Al("araniyor"));
+        var surum = Denetle();
+        List<Bulunan> bulunan;
+        try { bulunan = await Task.Run(portAra); }
+        catch (Exception) { bulunan = new List<Bulunan>(); }
+        if (kapaninca.IsCancellationRequested) return;
+        araniyor = false;
         Mesaj("");
+        Doldur(bulunan, null);
+        await surum;
+        await ViseOner(false);
+    }
+
+    // Önce bulunan portlar (klasörüyle), sonra desteklenen ama bulunamayanlar.
+    void Doldur(List<Bulunan> bulunan, string secilecek)
+    {
+        dolduruluyor = true;
+        portlar.Clear();
+        klasorler.Clear();
+        Secim.Items.Clear();
+        foreach (var b in bulunan) Satir(b.Port, b.Klasor);
+        foreach (var p in Portlar.Liste()) if (!portlar.Contains(p)) Satir(p, null);
+        Secim.SelectedIndex = Math.Max(0, secilecek == null ? 0 : klasorler.FindIndex(k => string.Equals(k, secilecek, StringComparison.OrdinalIgnoreCase)));
+        dolduruluyor = false;
+        Yenile();
+    }
+
+    void Satir(Port p, string klasor)
+    {
+        portlar.Add(p);
+        klasorler.Add(klasor);
+        var oge = new ComboBoxItem { Content = (p.Ad ?? Dil.Al("diger")) + (klasor == null ? "" : "  ·  " + Dil.Al("bulundu")), ToolTip = klasor };
+        if (klasor == null) oge.Foreground = Renk("#A6A6AE");
+        Secim.Items.Add(oge);
     }
 
     void Mesaj(string metin) { Yazi("Durum").Text = metin; }
@@ -84,44 +139,56 @@ public class Pencere
     // Ekranı klasörün gerçek durumuna göre tazeler.
     public void Yenile()
     {
-        bool bos = durum == Is.Bos, vodka = Kurucu.VodkaMi(klasor), vise = vodka && Kurucu.ViseVarMi(klasor), mod = vodka && Kurucu.KuruluMu(klasor);
-        Isik("VodkaIsik", vodka ? Yesil : Kirmizi);
-        Yazi("VodkaBilgi").Text = vodka ? klasor : "Bulunamadı. vodka.exe dosyasını seç.";
-        Yazi("VodkaBilgi").ToolTip = vodka ? klasor : null;
-        Dugme("VodkaSec").Content = vodka ? "Değiştir" : "Seç";
-        Dugme("VodkaSec").IsEnabled = bos;
+        var klasor = Klasor;
+        bool bos = durum == Is.Bos && !araniyor, port = klasor != null && Portlar.Tani(klasor) != null, kanca = SeciliPort.Kanca;
+        bool vise = port && Kurucu.ViseVarMi(klasor), mod = port && Kurucu.KuruluMu(klasor);
+        Secim.IsEnabled = bos;
+        Isik("PortIsik", port ? Yesil : araniyor ? Gri : Kirmizi);
+        Yazi("PortBilgi").Text = port ? klasor : araniyor ? "" : Dil.Al(kanca ? "kanca_yok" : "bulunamadi");
+        Yazi("PortBilgi").ToolTip = port ? klasor : null;
+        Dugme("KlasorSec").Content = Dil.Al(port ? "degistir" : "sec");
+        Dugme("KlasorSec").IsEnabled = bos;
 
         var eldeki = vise ? Kurucu.ViseSurumu(klasor) : null;
-        bool yeni = vise && sonSurum != null && (eldeki == null || sonSurum.No > eldeki);
-        Isik("ViseIsik", !vodka ? Gri : !vise ? Kirmizi : yeni ? Sari : Yesil);
-        string bilgi = !vodka ? "Önce Vodka klasörünü seç." : !vise ? "Kurulu değil. Mod için gerekli." : "Kurulu: " + Vise.Yaz(eldeki);
-        if (vise && yeni) bilgi = "Yeni sürüm var: " + Vise.Yaz(eldeki) + " → " + Vise.Yaz(sonSurum.No);
-        else if (vise && sonSurum != null) bilgi += " (güncel)";
-        else if (vodka && denetleniyor) bilgi += vise ? " · sürüm denetleniyor..." : "";
-        else if (vise) bilgi += " · yeni sürüm denetlenemedi";
+        bool yeni = vise && !kanca && sonSurum != null && (eldeki == null || sonSurum.No > eldeki);
+        Isik("ViseIsik", !port ? Gri : !vise ? Kirmizi : yeni ? Sari : Yesil);
+        string bilgi = !port ? Dil.Al("vise_once") : !vise ? Dil.Al("vise_yok") : string.Format(Dil.Al("vise_kurulu"), Vise.Yaz(eldeki));
+        if (yeni) bilgi = string.Format(Dil.Al("vise_yeni"), Vise.Yaz(eldeki), Vise.Yaz(sonSurum.No));
+        else if (vise && !kanca) bilgi += " · " + Dil.Al(sonSurum != null ? "guncel" : denetleniyor ? "denetleniyor" : "denetlenemedi");
         Yazi("ViseBilgi").Text = bilgi;
+        Yazi("ViseBilgi").ToolTip = bilgi;
         var vd = Dugme("ViseDugme");
-        vd.Content = sonSurum == null ? "Yeniden dene" : vise ? "Güncelle" : "Kur";
+        vd.Content = Dil.Al(sonSurum == null ? "yeniden_dene" : vise ? "guncelle" : "kur");
         vd.IsEnabled = bos;
-        vd.Visibility = vodka && !denetleniyor && (sonSurum == null || !vise || yeni) ? Visibility.Visible : Visibility.Collapsed;
+        vd.Visibility = port && !kanca && !denetleniyor && (sonSurum == null || !vise || yeni) ? Visibility.Visible : Visibility.Collapsed;
 
         Isik("ModIsik", mod ? Yesil : Gri);
-        Yazi("ModBilgi").Text = mod ? "Kurulu" : "Kurulu değil";
+        Yazi("ModBilgi").Text = Dil.Al(mod ? "kurulu" : "kurulu_degil");
         Dugme("Kaldir").Visibility = mod ? Visibility.Visible : Visibility.Collapsed;
         Dugme("Kaldir").IsEnabled = bos;
-        Dugme("Kur").Content = mod ? "YENİDEN KUR" : "KUR";
-        Dugme("Kur").IsEnabled = vodka && bos;
+        Dugme("Kur").Content = Dil.Al(mod ? "mod_yeniden" : "mod_kur");
+        Dugme("Kur").IsEnabled = port && bos;
     }
 
     bool Sec()
     {
-        var p = new Microsoft.Win32.OpenFileDialog { Title = "vodka.exe dosyasını seç", Filter = "Vodka|vodka.exe;vodka-launcher.exe", CheckFileExists = true };
-        if (Directory.Exists(klasor)) p.InitialDirectory = klasor;
-        if (p.ShowDialog(W) != true) return false;
-        klasor = Path.GetDirectoryName(p.FileName);
+        var p = new Microsoft.Win32.OpenFileDialog { Title = SeciliPort.Ad ?? Dil.Al("port"), Filter = SeciliPort.Kanca ? "vise_kelvaroq_hook.dll|vise_kelvaroq_hook.dll" : "*.exe|*.exe", CheckFileExists = true };
+        if (Klasor != null && Directory.Exists(Klasor)) p.InitialDirectory = Klasor;
+        return p.ShowDialog(W) == true && KlasorAyarla(Path.GetDirectoryName(p.FileName));
+    }
+
+    // Seçilen klasördeki portu tanır ve listede ona geçer. Başka bir portun klasörü seçildiyse o port seçilir.
+    public bool KlasorAyarla(string yol)
+    {
+        var b = Portlar.Coz(yol);
+        if (b == null) { Mesaj(Dil.Al("yanlis")); return false; }
+        var liste = new List<Bulunan>();
+        for (int i = 0; i < portlar.Count; i++)
+            if (klasorler[i] != null && !string.Equals(klasorler[i], b.Klasor, StringComparison.OrdinalIgnoreCase)) liste.Add(new Bulunan { Port = portlar[i], Klasor = klasorler[i] });
+        liste.Insert(0, b);
         Mesaj("");
-        Yenile();
-        return Kurucu.VodkaMi(klasor);
+        Doldur(liste, b.Klasor);
+        return true;
     }
 
     // Uygulama içi soru kutusu. hayir boşsa yalnızca tek düğme gösterilir.
@@ -131,11 +198,11 @@ public class Pencere
         var bu = yanit = new TaskCompletionSource<bool>();
         Yazi("SoruBaslik").Text = baslik;
         Yazi("SoruMetin").Text = metin;
-        Dugme("Evet").Content = evet;
-        Dugme("Hayir").Content = hayir ?? "";
+        Dugme("Evet").Content = Dil.Al(evet);
+        Dugme("Hayir").Content = hayir == null ? "" : Dil.Al(hayir);
         Dugme("Hayir").Visibility = hayir == null ? Visibility.Collapsed : Visibility.Visible;
-        if (Bul<Grid>("Soru").Visibility != Visibility.Visible) oncekiOdak = Keyboard.FocusedElement;
-        Bul<Grid>("Soru").Visibility = Visibility.Visible;
+        if (Bul<Border>("Soru").Visibility != Visibility.Visible) oncekiOdak = Keyboard.FocusedElement;
+        Bul<Border>("Soru").Visibility = Visibility.Visible;
         Dugme("Kur").IsDefault = false;
         Dugme("Evet").IsDefault = true;
         Dugme("Evet").Focus();
@@ -146,57 +213,60 @@ public class Pencere
     {
         var bekleyen = yanit;
         yanit = null;
-        Bul<Grid>("Soru").Visibility = Visibility.Collapsed;
+        Bul<Border>("Soru").Visibility = Visibility.Collapsed;
         Dugme("Evet").IsDefault = false;
         Dugme("Kur").IsDefault = true;
         if (oncekiOdak != null) oncekiOdak.Focus();
         if (bekleyen != null) bekleyen.TrySetResult(evet);
     }
 
-    // GitHub'daki son sürümü öğrenir; VISE yoksa ya da eskiyse sorar.
+    // GitHub'daki son sürümü öğrenir.
     async Task Denetle()
     {
         denetleniyor = true;
+        string hata = Dil.Al("inet");
         Yenile();
         try { sonSurum = await surumSor(kapaninca.Token); }
+        catch (ViseHatasi h) { sonSurum = null; hata = h.Message; }
         catch (Exception) { sonSurum = null; }
         denetleniyor = false;
         if (kapaninca.IsCancellationRequested) return;
         Yenile();
-        if (sonSurum == null) Mesaj("VISE'ın son sürümü öğrenilemedi. İnternet bağlantını kontrol et.");
-        else await ViseOner(false);
+        if (sonSurum == null && !araniyor) Mesaj(hata);
     }
 
     // istendi: kullanıcı düğmeye bastı. Değilse aynı klasör için ikinci kez sorulmaz. VISE hazırsa true döner.
     async Task<bool> ViseOner(bool istendi)
     {
-        if (durum != Is.Bos || !Kurucu.VodkaMi(klasor)) return false;
+        var klasor = Klasor;
+        if (durum != Is.Bos || araniyor || klasor == null || Portlar.Tani(klasor) == null) return false;
         bool var = Kurucu.ViseVarMi(klasor);
+        if (SeciliPort.Kanca) return var;
         var eldeki = var ? Kurucu.ViseSurumu(klasor) : null;
         if (sonSurum == null || (var && eldeki != null && eldeki >= sonSurum.No)) return var;
         if (!istendi && soruldu == klasor) return var;
         soruldu = klasor;
         string v = Vise.Yaz(sonSurum.No);
         bool kur = var
-            ? await Sor("VISE güncellemesi var", "Kurulu sürüm: " + Vise.Yaz(eldeki) + "\nYeni sürüm: " + v + "\n\nResmî GitHub sayfasından indirilip güncellensin mi? Oyun kapalı olmalı.", "Güncelle", "Şimdi değil")
-            : await Sor("VISE bulunamadı", "Joune GPS, VISE olmadan çalışmaz.\n\nEn son sürümü (" + v + ") resmî GitHub sayfasından otomatik indirip kurmak ister misin? Oyun kapalı olmalı.", "İndir ve kur", "Şimdi değil");
-        return kur ? await ViseKur() : var;
+            ? await Sor(Dil.Al("guncel_b"), string.Format(Dil.Al("guncel_m"), Vise.Yaz(eldeki), v), "guncelle", "simdi_degil")
+            : await Sor(Dil.Al("yok_b"), string.Format(Dil.Al("yok_m"), v), "indir_kur", "simdi_degil");
+        return kur ? await ViseKur(klasor) : var;
     }
 
-    async Task<bool> ViseKur()
+    async Task<bool> ViseKur(string klasor)
     {
-        if (Kurucu.OyunAcikMi(klasor))
+        if (Portlar.AcikMi(klasor))
         {
-            await Sor("Oyun açık", "VISE kurulurken oyun kapalı olmalı. Oyunu kapatıp yeniden dene.", "Tamam", null);
+            await Sor(Dil.Al("acik_b"), Dil.Al("acik_m"), "tamam", null);
             return false;
         }
-        string hata = null, hedef = klasor;
+        string hata = null, v = Vise.Yaz(sonSurum.No);
         var surum = sonSurum;
         durum = Is.Indiriyor;
         Yenile();
         Bul<Grid>("Ilerleme").Visibility = Visibility.Visible;
         Dolu(0);
-        Mesaj("VISE " + Vise.Yaz(surum.No) + " indiriliyor...");
+        Mesaj(string.Format(Dil.Al("indiriliyor"), v, 0));
         int sonYuzde = 0;
         var ilerleme = new Ilerleme(o =>
         {
@@ -207,29 +277,28 @@ public class Pencere
             {
                 if (durum != Is.Indiriyor) return;
                 Dolu(o);
-                Mesaj("VISE " + Vise.Yaz(surum.No) + " indiriliyor... %" + yuzde);
+                Mesaj(string.Format(Dil.Al("indiriliyor"), v, yuzde));
             }));
         });
         try
         {
-            await Task.Run(() => Vise.Kur(surum, hedef, ilerleme, () => W.Dispatcher.Invoke(() =>
+            await Task.Run(() => Vise.Kur(surum, klasor, ilerleme, () => W.Dispatcher.Invoke(() =>
             {
                 if (kapaninca.IsCancellationRequested) throw new OperationCanceledException();
                 durum = Is.Kuruyor;
                 Dolu(1);
-                Mesaj("İndirme doğrulandı. VISE kuruluyor...");
+                Mesaj(Dil.Al("kuruluyor"));
             }), kapaninca.Token));
         }
         catch (OperationCanceledException) { hata = ""; }
-        catch (ViseHatasi h) { hata = h.Message; }
-        catch (HttpRequestException) { hata = "VISE indirilemedi. İnternet bağlantını kontrol et."; }
+        catch (HttpRequestException) { hata = Dil.Al("inet"); }
         catch (Exception h) { hata = h.Message; }
         durum = Is.Bos;
         if (kapaninca.IsCancellationRequested) return false;
         Bul<Grid>("Ilerleme").Visibility = Visibility.Hidden;
         Yenile();
-        Mesaj(hata == null ? "VISE " + Vise.Yaz(surum.No) + " kuruldu." : "VISE kurulmadı.");
-        if (!string.IsNullOrEmpty(hata)) await Sor("VISE kurulamadı", hata, "Tamam", null);
+        Mesaj(hata == null ? string.Format(Dil.Al("vise_tamam"), v) : Dil.Al("vise_olmadi"));
+        if (!string.IsNullOrEmpty(hata)) await Sor(Dil.Al("vise_olmadi"), hata, "tamam", null);
         return hata == null;
     }
 
@@ -240,10 +309,12 @@ public class Pencere
 
     async Task ModKur()
     {
+        var klasor = Klasor;
+        if (klasor == null) return;
         if (!Kurucu.ViseVarMi(klasor))
         {
-            if (sonSurum != null) { if (!await ViseOner(true)) return; }
-            else if (!await Sor("VISE bulunamadı", "VISE'ın son sürümüne şu an ulaşılamıyor. Mod, VISE kurulana kadar çalışmaz.\n\nYine de mod kurulsun mu?", "Yine de kur", "Vazgeç")) return;
+            if (sonSurum != null && !SeciliPort.Kanca) { if (!await ViseOner(true)) return; }
+            else if (!await Sor(Dil.Al("yok_b"), Dil.Al("yinede_m"), "yinede", "vazgec")) return;
         }
         string yedek = null, hata = null;
         try { yedek = Kurucu.Kur(klasor); }
@@ -251,23 +322,24 @@ public class Pencere
         Yenile();
         if (hata != null)
         {
-            await Sor("Kurulum tamamlanamadı", hata + "\n\nOyun açıksa kapatıp yeniden dene.", "Tamam", null);
+            await Sor(Dil.Al("mod_olmadi"), hata + "\n\n" + Dil.Al("acik_m"), "tamam", null);
             return;
         }
-        Mesaj("Joune GPS kuruldu.");
-        await Sor("Joune GPS kuruldu", "1. Oyun açıksa yeniden başlat.\n2. Oyunda Ayarlar > Ses bölümünden GPS sesini \"Tonlar\" yap.\n3. Başka bir sesli GPS modun varsa kaldır." +
-            (yedek == null ? "" : "\n\nDeğiştirilmiş eski betiğin yedeği: " + Path.GetFileName(yedek)), "Tamam", null);
+        var baslik = string.Format(Dil.Al("mod_tamam"), modAdi);
+        Mesaj(baslik + ".");
+        await Sor(baslik, Dil.Al("son." + Kurucu.Mod) + (yedek == null ? "" : "\n\n" + string.Format(Dil.Al("yedek"), Path.GetFileName(yedek))), "tamam", null);
     }
 
     async Task ModKaldir()
     {
-        if (!await Sor("Joune GPS kaldırılsın mı?", "Yalnızca bu modun dosyaları silinir. VISE ve diğer modların yerinde kalır.", "Kaldır", "Vazgeç")) return;
+        var klasor = Klasor;
+        if (klasor == null || !await Sor(string.Format(Dil.Al("kaldir_b"), modAdi), Dil.Al("kaldir_m"), "kaldir", "vazgec")) return;
         string hata = null;
         try { Kurucu.Kaldir(klasor); }
         catch (Exception h) { hata = h.Message; }
         Yenile();
-        Mesaj(hata == null ? "Joune GPS kaldırıldı. Oyun açıksa yeniden başlat." : "Kaldırılamadı.");
-        if (hata != null) await Sor("Kaldırılamadı", hata + "\n\nOyun açıksa kapatıp yeniden dene.", "Tamam", null);
+        Mesaj(hata == null ? string.Format(Dil.Al("kaldirildi"), modAdi) : Dil.Al("kaldirilamadi"));
+        if (hata != null) await Sor(Dil.Al("kaldirilamadi"), hata + "\n\n" + Dil.Al("acik_m"), "tamam", null);
     }
 }
 
@@ -280,11 +352,23 @@ class Ilerleme : IProgress<double>
 
 static class Program
 {
+    public static List<Bulunan> PortBul()
+    {
+        Func<Environment.SpecialFolder, string> k = Environment.GetFolderPath;
+        var kisisel = new[] { k(Environment.SpecialFolder.DesktopDirectory), Path.Combine(k(Environment.SpecialFolder.UserProfile), "Downloads"), k(Environment.SpecialFolder.MyDocuments) };
+        return Portlar.Bul(k(Environment.SpecialFolder.LocalApplicationData), k(Environment.SpecialFolder.ApplicationData), kisisel, true, 6000);
+    }
+
+    [DllImport("kernel32.dll")]
+    static extern bool SetDefaultDllDirectories(int yerler);
+
+    // Sistem DLL'leri yalnızca System32'den yüklenir; programın yanına bırakılmış sahteleri yok sayılır.
+    public static void DllKoru() { SetDefaultDllDirectories(0x800); }
+
     [STAThread]
     static void Main()
     {
-        var ayar = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "app.skuza.vodka", "launcher-config.json");
-        var yerel = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        new Application().Run(new Pencere(Kurucu.VodkaBul(ayar, yerel), Vise.SonSurum).W);
+        DllKoru();
+        new Application().Run(new Pencere(PortBul, Vise.SonSurum).W);
     }
 }

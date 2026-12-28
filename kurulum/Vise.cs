@@ -1,4 +1,4 @@
-﻿// VISE'ı resmî GitHub deposundan indirir, özetini doğrular ve VISE'ın kendi kurucusunu çalıştırır.
+// VISE'ı resmî GitHub deposundan indirir, yapımcı imzasını ve özetini doğrular, VISE'ın kendi kurucusunu çalıştırır.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -36,7 +36,7 @@ public static class Vise
     {
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = yonlendir });
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("Joune_GPS-Kurulum/1.1");
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("Joune-Kurulum/2.0");
         return c;
     }
 
@@ -61,6 +61,13 @@ public static class Vise
         return e.Success ? e.Groups[1].Value : null;
     }
 
+    // Özet listesinin imzasını VISE'ın açık anahtarıyla denetler; imza bu sürüme ait değilse reddeder.
+    public static ViseSurum Sec(string etiket, byte[] ozetler, string imza)
+    {
+        if (Imza.Dogrula(ozetler, imza, Imza.ViseAnahtari) != "VISE release " + etiket) throw new ViseHatasi(Dil.Al("h_imza"));
+        return OzetlerdenBul(etiket, Encoding.UTF8.GetString(ozetler));
+    }
+
     public static ViseSurum OzetlerdenBul(string etiket, string ozetler)
     {
         var e = Regex.Match(ozetler ?? "", @"^([0-9a-fA-F]{64})\s+\*?(VISE-Runner-Bundle-[\w.\-]+-windows-x64\.zip)\s*$", RegexOptions.Multiline);
@@ -83,13 +90,14 @@ public static class Vise
             using (var c = Istemci(false))
             using (var y = await c.GetAsync(Depo + "/releases/latest", HttpCompletionOption.ResponseHeadersRead, sure.Token).ConfigureAwait(false))
                 etiket = EtiketBul(y.Headers.Location == null ? null : y.Headers.Location.ToString());
-            if (etiket == null) throw new ViseHatasi("GitHub'da VISE sürümü bulunamadı.");
+            if (etiket == null) throw new ViseHatasi(Dil.Al("h_paket"));
             using (var c = Istemci(true))
-            using (var y = await c.GetAsync(Depo + "/releases/download/" + etiket + "/SHA256SUMS.txt", sure.Token).ConfigureAwait(false))
             {
-                y.EnsureSuccessStatusCode();
-                var surum = OzetlerdenBul(etiket, await y.Content.ReadAsStringAsync().ConfigureAwait(false));
-                if (surum == null) throw new ViseHatasi("VISE " + etiket + " için Windows paketi bulunamadı.");
+                c.MaxResponseContentBufferSize = 256 * 1024;
+                var kok = Depo + "/releases/download/" + etiket + "/SHA256SUMS.txt";
+                var ozetler = await c.GetByteArrayAsync(kok).ConfigureAwait(false);
+                var surum = Sec(etiket, ozetler, Encoding.UTF8.GetString(await c.GetByteArrayAsync(kok + ".minisig").ConfigureAwait(false)));
+                if (surum == null) throw new ViseHatasi(Dil.Al("h_paket"));
                 return surum;
             }
         }
@@ -111,7 +119,7 @@ public static class Vise
             {
                 y.EnsureSuccessStatusCode();
                 long toplam = y.Content.Headers.ContentLength ?? 0, okunan = 0;
-                if (toplam > EnBuyuk) throw new ViseHatasi("VISE paketi beklenenden çok büyük.");
+                if (toplam > EnBuyuk) throw new ViseHatasi(Dil.Al("h_paket"));
                 using (var g = await y.Content.ReadAsStreamAsync().ConfigureAwait(false))
                 using (var f = File.Create(hedef))
                 {
@@ -123,13 +131,13 @@ public static class Vise
                         if (await Task.WhenAny(oku, Task.Delay(30000, iptal)).ConfigureAwait(false) != oku)
                         {
                             iptal.ThrowIfCancellationRequested();
-                            throw new ViseHatasi("İndirme durdu. İnternet bağlantını kontrol et.");
+                            throw new ViseHatasi(Dil.Al("inet"));
                         }
                         int n = await oku.ConfigureAwait(false);
                         if (n == 0) break;
                         await f.WriteAsync(tampon, 0, n, iptal).ConfigureAwait(false);
                         okunan += n;
-                        if (okunan > EnBuyuk) throw new ViseHatasi("VISE paketi beklenenden çok büyük.");
+                        if (okunan > EnBuyuk) throw new ViseHatasi(Dil.Al("h_paket"));
                         if (toplam > 0) ilerleme.Report((double)okunan / toplam);
                     }
                 }
@@ -141,7 +149,7 @@ public static class Vise
     public static void Dogrula(string dosya, string ozet)
     {
         if (OzetAl(dosya) != ozet)
-            throw new ViseHatasi("İndirilen VISE dosyası bozuk ya da değiştirilmiş (SHA-256 tutmadı). Hiçbir şey kurulmadı.");
+            throw new ViseHatasi(Dil.Al("h_ozet"));
     }
 
     // Paketi açar ve kurucunun yolunu döndürür. Klasör dışına çıkan dosya adı kabul edilmez.
@@ -153,22 +161,22 @@ public static class Vise
             foreach (var oge in arsiv.Entries)
             {
                 var yol = Path.GetFullPath(Path.Combine(kok, oge.FullName));
-                if (!yol.StartsWith(kok, StringComparison.OrdinalIgnoreCase)) throw new ViseHatasi("VISE paketi beklenmeyen bir dosya yolu içeriyor.");
+                if (!yol.StartsWith(kok, StringComparison.OrdinalIgnoreCase)) throw new ViseHatasi(Dil.Al("h_paket"));
                 if (oge.FullName.EndsWith("/") || oge.FullName.EndsWith("\\")) { Directory.CreateDirectory(yol); continue; }
                 Directory.CreateDirectory(Path.GetDirectoryName(yol));
                 oge.ExtractToFile(yol, false);
                 if (Path.GetFileName(yol).Equals("Install-VISE.cmd", StringComparison.OrdinalIgnoreCase)) kurucu = yol;
             }
-        if (kurucu == null) throw new ViseHatasi("VISE paketinde kurucu bulunamadı.");
+        if (kurucu == null) throw new ViseHatasi(Dil.Al("h_paket"));
         return kurucu;
     }
 
     // Oyuncunun daha önce seçtiği menü korunur; yoksa VISE'ın kendi menüsü kurulur.
-    public static string MenuSecimi(string vodka)
+    public static string MenuSecimi(string klasor)
     {
         try
         {
-            var e = Regex.Match(File.ReadAllText(Path.Combine(vodka, ".vise-install-manifest.json")), "\"trainer_menu\"\\s*:\\s*\"(vise|kerosene|kerosene-only|none)\"");
+            var e = Regex.Match(File.ReadAllText(Path.Combine(klasor, ".vise-install-manifest.json")), "\"trainer_menu\"\\s*:\\s*\"(vise|kerosene|kerosene-only|none)\"");
             if (e.Success) return e.Groups[1].Value;
         }
         catch (IOException) { }
@@ -179,14 +187,14 @@ public static class Vise
     static JavaScriptSerializer Json() { return new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 }; }
 
     // VISE güncellenirken kendi dil dosyalarının üzerine yazar. Oyuncunun değiştirdiği dil dosyaları önceden okunur.
-    public static Dictionary<string, byte[]> OzelDiller(string vodka)
+    public static Dictionary<string, byte[]> OzelDiller(string klasor)
     {
         var ozel = new Dictionary<string, byte[]>();
-        var klasor = Path.Combine(vodka, "plugins", "locales");
-        if (!Directory.Exists(klasor)) return ozel;
-        var kayit = Path.Combine(vodka, ".vise-install-manifest.json");
+        var diller = Path.Combine(klasor, "plugins", "locales");
+        if (!Directory.Exists(diller)) return ozel;
+        var kayit = Path.Combine(klasor, ".vise-install-manifest.json");
         string bilinen = File.Exists(kayit) ? File.ReadAllText(kayit) : "";
-        foreach (var dosya in Directory.GetFiles(klasor, "*.json"))
+        foreach (var dosya in Directory.GetFiles(diller, "*.json"))
             if (bilinen.IndexOf(OzetAl(dosya), StringComparison.OrdinalIgnoreCase) < 0) ozel[dosya] = File.ReadAllBytes(dosya);
         return ozel;
     }
@@ -217,15 +225,18 @@ public static class Vise
     }
 
     // VISE'ın resmî sessiz kurulumu: Install-VISE.cmd /install "<klasör>"
-    public static void KurucuyuCalistir(string kurucu, string vodka)
+    public static void KurucuyuCalistir(string kurucu, string klasor)
     {
         var bilgi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-            "/d /s /c \"\"" + kurucu + "\" /install \"" + vodka.TrimEnd('\\') + "\"\"")
+            "/d /v:off /s /c \"\"%JOUNE_KURUCU%\" /install \"%JOUNE_HEDEF%\"\"")
         {
             UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(kurucu),
             RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true
         };
-        bilgi.EnvironmentVariables["VISE_MENU"] = MenuSecimi(vodka);
+        // Yollar ortam değişkeniyle geçer: klasör adındaki % ya da & komut sayılmaz.
+        bilgi.EnvironmentVariables["JOUNE_KURUCU"] = kurucu;
+        bilgi.EnvironmentVariables["JOUNE_HEDEF"] = klasor.TrimEnd('\\');
+        bilgi.EnvironmentVariables["VISE_MENU"] = MenuSecimi(klasor);
         var cikti = new StringBuilder();
         DataReceivedEventHandler yaz = (s, e) => { if (e.Data != null) lock (cikti) cikti.AppendLine(e.Data); };
         using (var p = new Process { StartInfo = bilgi })
@@ -236,22 +247,23 @@ public static class Vise
             p.StandardInput.Close();
             p.BeginOutputReadLine();
             p.BeginErrorReadLine();
-            if (!p.WaitForExit(10 * 60 * 1000)) throw new ViseHatasi("VISE kurucusu 10 dakikada bitmedi.");
+            if (!p.WaitForExit(10 * 60 * 1000)) throw new ViseHatasi(string.Format(Dil.Al("h_kod"), "10 min"));
             p.WaitForExit();
             if (p.ExitCode == 0) return;
-            if (p.ExitCode == 3) throw new ViseHatasi("Oyun ya da VISE dosyaları kullanımda. Oyunu kapatıp yeniden dene.");
+            if (p.ExitCode == 3) throw new ViseHatasi(Dil.Al("acik_m"));
             string son;
             lock (cikti) son = cikti.ToString().Trim();
             if (son.Length > 400) son = "..." + son.Substring(son.Length - 400);
-            throw new ViseHatasi("VISE kurucusu hata verdi (kod " + p.ExitCode + ").\n\n" + son);
+            throw new ViseHatasi(string.Format(Dil.Al("h_kod"), p.ExitCode) + "\n\n" + son);
         }
     }
 
     // İndir, doğrula, aç, kur, sonucu kontrol et. kuruluyor(): artık yarıda kesilmemesi gereken an.
-    public static async Task Kur(ViseSurum surum, string vodka, IProgress<double> ilerleme, Action kuruluyor, CancellationToken iptal)
+    public static async Task Kur(ViseSurum surum, string klasor, IProgress<double> ilerleme, Action kuruluyor, CancellationToken iptal)
     {
-        if (!Kurucu.VodkaMi(vodka)) throw new ViseHatasi("Bu klasörde Vodka bulunamadı.");
-        var gecici = Path.Combine(Path.GetTempPath(), "Joune_GPS-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+        var port = Portlar.Tani(klasor);
+        if (port == null || port.Kanca) throw new ViseHatasi(Dil.Al("yanlis"));
+        var gecici = Path.Combine(Path.GetTempPath(), "Joune-" + Guid.NewGuid().ToString("N").Substring(0, 8));
         Directory.CreateDirectory(gecici);
         try
         {
@@ -260,8 +272,8 @@ public static class Vise
             var kurucu = Ac(zip, Path.Combine(gecici, "p"));
             iptal.ThrowIfCancellationRequested();
             kuruluyor();
-            var diller = OzelDiller(vodka);
-            KurucuyuCalistir(kurucu, vodka);
+            var diller = OzelDiller(klasor);
+            KurucuyuCalistir(kurucu, klasor);
             DilleriGeriKat(diller);
         }
         finally
@@ -270,7 +282,7 @@ public static class Vise
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }
-        if (!Kurucu.ViseVarMi(vodka)) throw new ViseHatasi("Kurucu bitti ama VISE dosyaları bulunamadı.");
-        if (Kurucu.ViseSurumu(vodka) != surum.No) throw new ViseHatasi("Kurucu bitti ama VISE sürümü beklenen gibi değil.");
+        if (!Kurucu.ViseVarMi(klasor)) throw new ViseHatasi(Dil.Al("h_sonuc"));
+        if (Kurucu.ViseSurumu(klasor) != surum.No) throw new ViseHatasi(Dil.Al("h_sonuc"));
     }
 }
