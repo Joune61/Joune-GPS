@@ -5,3 +5,4 @@
 *.yedek*
 Thumbs.db
 desktop.ini
+__pycache__/
