@@ -1,12 +1,14 @@
-﻿Joune_GPS 1.0 - GTA VI için Türkçe sesli yol tarifi
+﻿Joune_GPS 1.2.0 - GTA VI için Türkçe sesli yol tarifi
 Gerekli: VISE
 
-OTOMATİK KURULUM (Vodka)
-1. Joune_GPS-Kurulum.exe dosyasını aç. Vodka klasörünü kendisi bulur;
-   bulamazsa "Seç" ile vodka.exe dosyasını göster.
-2. VISE kurulu değilse ya da yeni sürümü çıktıysa uygulama sorar. Onaylarsan son sürümü
-   resmî GitHub sayfasından indirip kurar (github.com/letilav0/VISE). Oyun kapalı olmalı.
-3. "Kur" düğmesine bas, oyun açıksa yeniden başlat.
+OTOMATİK KURULUM
+1. Oyunu kapat ve Joune_GPS-Kurulum.exe dosyasını aç. Portunu kendisi bulur (VODKA, Tequila,
+   Larp More Better, LarpCity, VIctory ve diğerleri). Bulamazsa "Seç" ile portun .exe
+   dosyasını göster.
+2. VISE yoksa ya da eskiyse program sorar. Onaylarsan son sürümü resmî GitHub sayfasından
+   indirir (github.com/letilav0/VISE), yapımcı imzasını doğrular ve kurar.
+3. "KUR" düğmesine bas.
+Kelvaroq'ta VISE'ı önce Kelvaroq'un kendi Mods sayfasından ekle.
 
 Windows "Kişisel bilgisayarınızı korudu" uyarısı gösterebilir, çünkü uygulama imzalı değildir.
 İstemezsen uygulamayı hiç açmadan aşağıdaki gibi elle kurabilirsin.
@@ -14,7 +16,7 @@ Windows "Kişisel bilgisayarınızı korudu" uyarısı gösterebilir, çünkü u
 ELLE KURULUM
 "scripts" klasörünü VISE'ın bulunduğu klasöre kopyala. Şöyle olmalı:
    scripts\Joune_GPS.luau
-   scripts\Joune_GPS\ (11 ses dosyası)
+   scripts\Joune_GPS\ (19 ses dosyası)
 
 KURDUKTAN SONRA
 1. Başka bir sesli GPS modu kuruluysa kaldır; ikisi birlikte çalışırsa aynı anda konuşurlar.
@@ -22,9 +24,9 @@ KURDUKTAN SONRA
 3. Haritada bir hedef işaretle ve sür.
 
 TUŞLAR
-END  sesi açar / kapatır
-=    sesi yükseltir (araçtayken)
--    sesi kısar (araçtayken)
+F9   sesi açar / kapatır
+.    sesi yükseltir (araçtayken)
+,    sesi kısar (araçtayken)
 
 KALDIRMA
 Kurulum uygulamasını açıp "Kaldır" düğmesine bas ya da elle

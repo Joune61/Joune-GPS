@@ -8,8 +8,10 @@ GTA VI'da haritada işaretlediğin rotayı **Türkçe sesle** tarif eden VISE mo
 
 ## Özellikler
 
-- 11 Türkçe cümle: "Sağa dönün", "300 metre sonra sola dönün", "Mümkün olduğunda U dönüşü yapın", "Hedefinize ulaştınız" ve diğerleri
+- 19 Türkçe cümle: "Sağa dönün", "300 metre sonra sola dönün", "Dönel kavşakta ikinci çıkıştan çıkın", "Hedefinize ulaştınız" ve diğerleri
 - Hızına göre konuşur: hızlıysan dönüşü daha erken söyler
+- Peş peşe dönüşleri birlikte söyler: "Sağa dönün. Ardından sola dönün."
+- Dönel kavşakta çıkışı sayar
 - Yol ayrımlarında hangi taraftan devam edeceğini söyler
 - Tekne, jet ski, uçak ve helikopterde susar
 - Ses oyun içinden açılıp kapanır, yükseltilip kısılır; ayar kaydedilir
@@ -18,14 +20,16 @@ GTA VI'da haritada işaretlediğin rotayı **Türkçe sesle** tarif eden VISE mo
 
 **Gereken:** [VISE](https://github.com/letilav0/VISE) (1.1.0 sürümüne göre hazırlandı)
 
-### Otomatik (Vodka)
+### Otomatik
 
-1. [Releases](../../releases/latest) bölümünden `Joune_GPS-1.0.zip` dosyasını indir ve bir klasöre çıkar.
-2. `Joune_GPS-Kurulum.exe` dosyasını aç. Vodka klasörünü kendisi bulur; bulamazsa **Seç** ile `vodka.exe` dosyasını göster.
-3. VISE kurulu değilse ya da eskiyse uygulama sorar. Onaylarsan son sürümünü resmî GitHub sayfasından indirip kurar. Bu sırada oyun kapalı olmalı.
-4. **Kur** düğmesine bas. Oyun açıksa yeniden başlat.
+1. [Releases](../../releases/latest) bölümünden `Joune_GPS-1.2.0.zip` dosyasını indir ve bir klasöre çıkar.
+2. Oyunu kapat ve `Joune_GPS-Kurulum.exe` dosyasını aç. Portunu kendisi bulur; bulamazsa **Seç** ile portun `.exe` dosyasını göster.
+3. VISE yoksa ya da eskiyse program sorar. Onaylarsan son sürümünü indirip kurar.
+4. **KUR** düğmesine bas.
 
-Uygulama yönetici izni istemez. İnternete yalnızca VISE sürümüne bakmak ve onay verirsen VISE'ı indirmek için bağlanır. İndirdiği dosyayı SHA-256 özetiyle doğrular. İmzalı olmadığı için Windows uyarı gösterebilir; istemezsen elle kurabilirsin.
+Tanıdığı portlar: VODKA, Vodka Continued, VODKA-RDNA, Tequila, Larp More Better, LarpCity / CNF-Larp, Larp-AMD, GIMZZY, LarpSandwich, VIctory, VIctory-Bogdy, ReVIctory, Darner, FoxHound, MiniXS ve Kelvaroq / Coroq. Kelvaroq'ta VISE'ı önce Kelvaroq'un kendi **Mods** sayfasından ekle.
+
+Uygulama yönetici izni istemez. İnternete yalnızca VISE sürümüne bakmak ve sen istersen VISE'ı indirmek için bağlanır. İndirdiği VISE'ı kurmadan önce yapımcısının minisign imzasıyla ve SHA-256 özetiyle doğrular. İmzalı olmadığı için Windows uyarı gösterebilir; istemezsen elle kurabilirsin.
 
 ### Elle
 
@@ -33,7 +37,7 @@ Uygulama yönetici izni istemez. İnternete yalnızca VISE sürümüne bakmak ve
 
 ```
 scripts/Joune_GPS.luau
-scripts/Joune_GPS/   (11 ses dosyası)
+scripts/Joune_GPS/   (19 ses dosyası)
 ```
 
 ### Kurduktan sonra
@@ -46,11 +50,11 @@ scripts/Joune_GPS/   (11 ses dosyası)
 
 | Tuş | İş |
 |---|---|
-| `End` | Sesi açar / kapatır |
-| `=` | Sesi yükseltir (araçtayken) |
-| `-` | Sesi kısar (araçtayken) |
+| `F9` | Sesi açar / kapatır |
+| `.` | Sesi yükseltir (araçtayken) |
+| `,` | Sesi kısar (araçtayken) |
 
-Tuşlar ve diğer ayarlar `Joune_GPS.luau` dosyasının başındaki `AYAR` bölümünde.
+Tuşlar ve diğer ayarlar `Joune_GPS.luau` dosyasının başındaki `AYAR` bölümünde. Custom Radio modu `End`, `Home`, `=` ve `-` tuşlarını kullanır; onları seçme.
 
 ## Kaldırma
 
@@ -60,6 +64,7 @@ Kurulum uygulamasında **Kaldır** düğmesine bas ya da `scripts/Joune_GPS.luau
 
 - Karışık kavşaklarda ve yol ayrımlarında yanlış ya da eksik yönlendirme olabilir. Yerini [Issues](../../issues) bölümüne yazarsan bakarım.
 - Çok hafif yol ayrımları bazen söylenmez.
+- Çok geniş virajların (yarıçapı 45 metreden büyük) içindeki ayrımlar söylenmeyebilir.
 
 ## Kurulum uygulamasını derleme
 
@@ -67,6 +72,16 @@ Windows'un içindeki C# derleyicisi yeterli, ek program gerekmez:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File kurulum\derle.ps1
+powershell -ExecutionPolicy Bypass -File kurulum\derle.ps1 -Deneme   # testleri çalıştırır
+```
+
+## Testler
+
+Betiği oyunsuz, sahte bir VISE ile dener. Python gerekir:
+
+```powershell
+pip install lupa
+python testler\calistir.py
 ```
 
 Hayran yapımıdır. Rockstar Games ile bağlantısı yoktur.
@@ -77,12 +92,12 @@ Hayran yapımıdır. Rockstar Games ile bağlantısı yoktur.
 
 Joune GPS is a VISE mod that speaks turn-by-turn directions in Turkish for the route you set on the GTA VI map.
 
-**Install on Vodka:** download the zip from [Releases](../../releases/latest), extract it, open `Joune_GPS-Kurulum.exe` and click **Kur** (Install). If VISE is missing or outdated, the installer offers to download the latest version from its GitHub page.
+**Install:** download the zip from [Releases](../../releases/latest), extract it, open `Joune_GPS-Kurulum.exe` and click **KUR** (Install). It finds your port by itself. If VISE is missing or outdated, it offers to download the latest version and checks the publisher's signature before installing. The installer is in Turkish.
 
 **Install manually:** copy the `scripts` folder into your VISE folder.
 
 **Then:** set the GPS voice to "Tones" in the game's audio settings and remove any other voice GPS mod.
 
-**Keys:** `End` turns the voice on or off, `=` and `-` change the volume while driving.
+**Keys:** `F9` turns the voice on or off, `.` and `,` raise and lower the volume while driving.
 
 Fan-made. Not affiliated with Rockstar Games.
