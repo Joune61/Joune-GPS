@@ -69,12 +69,6 @@ Windows'un içindeki C# derleyicisi yeterli, ek program gerekmez:
 powershell -ExecutionPolicy Bypass -File kurulum\derle.ps1
 ```
 
-## Credits
-
-- **GpsPT-BR (0.9 beta):** Joune GPS, Portekizce sesli GPS modu GpsPT-BR'den yola çıkılarak yapıldı. Türkçe sesler o modun seslerinin dublajıdır, betik yeniden yazıldı. Yapımcısının adı indirilen pakette yazmıyordu; yapımcısı sensen ya da tanıyorsan Issues'a yaz, adını ve bağlantını ekleyelim.
-- **Dublaj:** [ElevenLabs](https://elevenlabs.io), yapay zekâ sesi
-- **VISE:** [letilav0/VISE](https://github.com/letilav0/VISE)
-
 Hayran yapımıdır. Rockstar Games ile bağlantısı yoktur.
 
 ---
@@ -90,7 +84,5 @@ Joune GPS is a VISE mod that speaks turn-by-turn directions in Turkish for the r
 **Then:** set the GPS voice to "Tones" in the game's audio settings and remove any other voice GPS mod.
 
 **Keys:** `End` turns the voice on or off, `=` and `-` change the volume while driving.
-
-**Credits:** based on GpsPT-BR 0.9 beta, a Portuguese voice GPS mod. The Turkish lines are an ElevenLabs dub of its audio; the script was rewritten. The package did not name its author. If that is you, please open an issue and we will add your name and link.
 
 Fan-made. Not affiliated with Rockstar Games.
