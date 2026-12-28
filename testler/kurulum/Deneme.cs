@@ -77,20 +77,26 @@ static class Deneme
             { @"VODKA\vodka.exe", "VODKA" }, { @"VC\vodka-continued.exe", "Vodka Continued" }, { @"vodka-rdna\vodka.exe", "VODKA-RDNA" }, { @"Teq\tequila.exe", "Tequila" },
             { @"LarpMoreBetter-0.9.1\larp.exe", "Larp More Better" }, { @"x1\lmb.exe", "Larp More Better" }, { @"CNF-Larp\bin\larp.exe", "LarpCity / CNF-Larp" }, { @"CNF-Larp-AMD\bin\larp.exe", "Larp-AMD" },
             { @"g\GIMZZY\larp.exe", "GIMZZY" }, { @"x2\larpsandwich.exe", "LarpSandwich" }, { @"VIctoryBogdy\launcher\versions\2.5\victory-amd.exe", "VIctory-Bogdy" }, { @"x3\target\release\victory.exe", "VIctory" },
-            { @"x4\revictory.exe", "ReVIctory" }, { @"x5\darner.exe", "Darner" }, { @"x6\Foxhound.exe", "FoxHound" }, { @"x7\bin\minixs.exe", "MiniXS" }, { @"kel\vise_kelvaroq_hook.dll", "Kelvaroq / Coroq" }, { @"x8\jaxe.exe", null } };
+            { @"x4\revictory.exe", "ReVIctory" }, { @"x5\darner.exe", "Darner" }, { @"x6\Foxhound.exe", "FoxHound" }, { @"x7\bin\minixs.exe", "MiniXS" }, { @"kel\vise_kelvaroq_hook.dll", "Kelvaroq / Coroq" }, { @"x8\vivid.exe", null },
+            { @"y1\leila.exe", "Leila" }, { @"y2\bin\clancy.exe", "Clancy" }, { @"su\versions\v3.0.0\suspect-classic.exe", "Suspect Classic" }, { @"y3\JustCity.exe", "JustCity" }, { @"y4\bin\DarlingLucia.exe", "DarlingLucia" },
+            { @"y5\revive-runtime.exe", "Project ReVIve" }, { @"y6\bin\yotikz.exe", "yotikz" }, { @"y7\VCRR\bin\vcrr.exe", "VCRR" }, { @"y8\bin\kestrel-next.exe", "Kestrel-Next" }, { @"y9\palmline.exe", "Palmline" },
+            { @"z1\bin\jaxe.exe", "jaxe" }, { @"z2\bin\hustler.exe", "Hustler / CoinTosser" }, { @"LarpSandwich\bin\hustler.exe", "LarpSandwich" }, { @"Anachronic-1.0.3\vodka.exe", "Anachronic" }, { @"GimzzyLarpV5\bin\larp.exe", "GIMZZY" } };
         foreach (var b in beklenen) { var d = Yaz(kok, b.Key); var p = Portlar.Tani(d); Bak("tanima " + b.Key + " -> " + (p == null ? "yok" : p.Ad), p != null && p.Ad == b.Value); }
-        foreach (var y in new[] { @"n1\vodka-launcher.exe", @"n2\Install-VISE.exe", @"n3\AmericasLauncher.exe", @"n4\game_scarlett_master.exe", @"n5\GTA6.exe", @"n6\vodka-continued-Setup.exe", @"n7\kelvaroq-engine.exe", @"n8\notepad.exe" })
+        foreach (var y in new[] { @"n1\vodka-launcher.exe", @"n2\Install-VISE.exe", @"n3\AmericasLauncher.exe", @"n4\game_scarlett_master.exe", @"n5\GTA6.exe", @"n6\vodka-continued-Setup.exe", @"n7\kelvaroq-engine.exe", @"n8\notepad.exe", @"n9\Clancy Launcher.exe", @"n10\clancy-crash-dump.exe", @"n11\DarlingLucia Launcher.exe", @"n12\vcrr-launcher.exe", @"n13\revive.exe", @"n14\coroq-engine.exe", @"n15\Suspect-Launcher.exe" })
             Bak("port sayilmamali " + y, Portlar.Tani(Yaz(kok, y)) == null);
         Bak("alt klasor bin", Portlar.Coz(Path.Combine(kok, "CNF-Larp")).Klasor == Path.Combine(kok, @"CNF-Larp\bin"));
         Bak("alt klasor target", Portlar.Coz(Path.Combine(kok, "x3")).Klasor == Path.Combine(kok, @"x3\target\release"));
+        // Ana klasördeki aynı adlı program yalnızca başlatıcı: mod bin içine gitmeli
+        foreach (var o in new[] { @"y6\Yotikz.exe", @"LarpSandwich\LarpSandwich.exe", @"GimzzyLarpV5\GimzzyLarp.exe" }) { var k0 = Yaz(kok, o); Bak("bin once " + o, Portlar.Coz(k0).Klasor == Path.Combine(k0, "bin")); }
+        Bak("VCRR ust klasor", Portlar.Coz(Path.Combine(kok, "y7")).Klasor.Equals(Path.Combine(kok, @"y7\VCRR\bin"), StringComparison.OrdinalIgnoreCase));
         Bak("yok klasor", Portlar.Coz(Path.Combine(kok, "yok")) == null && Portlar.Coz("") == null && Portlar.Coz("C:\\a|b") == null);
         // 2. Başlatıcı ayarlarından ve klasörlerden bulma
         string yerel = Path.Combine(kok, "Y"), gezici = Path.Combine(kok, "G"), masa = Path.Combine(kok, "M");
         var tasinan = Yaz(kok, @"baska yer\VODKA ü\vodka.exe"); Yaz(gezici, @"app.skuza.vodka\a"); File.WriteAllText(Path.Combine(gezici, @"app.skuza.vodka\launcher-config.json"), "{\"paths\":{\"larpExe\":\"" + Path.Combine(tasinan, "vodka.exe").Replace("\\", "\\\\") + "\"}}");
-        Yaz(yerel, @"AmericasLauncher\sources\darner\target\release\darner.exe"); Yaz(yerel, @"CNF-Larp\bin\larp.exe"); Yaz(masa, @"Oyunlar\LarpMoreBetter-0.9.1\larp.exe"); Yaz(yerel, @"VIctoryBogdy\launcher\versions\2.5\victory-amd.exe");
+        Yaz(yerel, @"AmericasLauncher\sources\darner\target\release\darner.exe"); Yaz(yerel, @"CNF-Larp\bin\larp.exe"); Yaz(masa, @"Oyunlar\LarpMoreBetter-0.9.1\larp.exe"); Yaz(yerel, @"VIctoryBogdy\launcher\versions\2.5\victory-amd.exe"); Yaz(yerel, @"tequila-n\tequila.exe"); Yaz(yerel, @"Programs\ReVIve\revive-runtime.exe"); Yaz(masa, @"Clancy-3.1.0\bin\clancy.exe"); Yaz(masa, @"Clancy-3.1.0\Clancy Launcher.exe");
         var kel = Path.Combine(kok, "kel"); Yaz(gezici, @"Kelvaroq\settings\x"); File.WriteAllText(Path.Combine(gezici, @"Kelvaroq\settings\x"), "{\"h\":\"" + Path.Combine(kel, "vise_kelvaroq_hook.dll").Replace("\\", "\\\\") + "\"}");
         var bul = Portlar.Bul(yerel, gezici, new[] { masa }, false, 4000);
-        Bak("bulunan: " + string.Join(", ", bul.Select(b => b.Port.Ad)), bul.Count == 6 && bul[0].Klasor == tasinan && new[] { "VODKA", "Kelvaroq / Coroq", "LarpCity / CNF-Larp", "VIctory-Bogdy", "Darner", "Larp More Better" }.All(a => bul.Any(b => b.Port.Ad == a)));
+        Bak("bulunan: " + string.Join(", ", bul.Select(b => b.Port.Ad)), bul.Count == 9 && bul[0].Klasor == tasinan && new[] { "VODKA", "Kelvaroq / Coroq", "LarpCity / CNF-Larp", "VIctory-Bogdy", "Darner", "Larp More Better", "Tequila", "Project ReVIve", "Clancy" }.All(a => bul.Any(b => b.Port.Ad == a)));
         // 3. Kurma, eski ses temizliği, yedek, kaldırma
         foreach (var b in new[] { bul.First(x => x.Port.Ad == "LarpCity / CNF-Larp").Klasor, kel })
         {
@@ -111,7 +117,7 @@ static class Deneme
         Bas(w, "Hayir"); Resim(w, Path.Combine(resim, "ana.png"));
         Bak("liste", Oge<ComboBox>(w, "PortSec").Items.Count >= 17); Bak("secili klasor", w.Klasor == tasinan); Bak("kur acik", Oge<Button>(w, "Kur").IsEnabled);
         Bas(w, "Kur"); Bak("pencereden kuruldu", Kurucu.KuruluMu(tasinan)); Bas(w, "Evet"); Resim(w, Path.Combine(resim, "kurulu.png")); Bas(w, "Kaldir"); Bas(w, "Evet"); Bak("pencereden kaldirildi", !Kurucu.KuruluMu(tasinan));
-        var c = Oge<ComboBox>(w, "PortSec"); int i = c.Items.Cast<ComboBoxItem>().ToList().FindIndex(o => ((string)o.Content) == "Tequila"); c.SelectedIndex = i; Isle();
+        var c = Oge<ComboBox>(w, "PortSec"); int i = c.Items.Cast<ComboBoxItem>().ToList().FindIndex(o => ((string)o.Content) == "Palmline"); c.SelectedIndex = i; Isle();
         Bak("bulunamayan port kur kapali", i > 0 && !Oge<Button>(w, "Kur").IsEnabled && w.Klasor == null); Resim(w, Path.Combine(resim, "yok.png"));
         Bak("yanlis klasor", !w.KlasorAyarla(Path.Combine(kok, "n8"))); Bak("elle secim", w.KlasorAyarla(Path.Combine(kok, "Teq")) && w.Klasor == Path.Combine(kok, "Teq")); Isle(); if (Oge<Border>(w, "Soru").Visibility == Visibility.Visible) Bas(w, "Hayir");
         Bak("VISE'siz portta VISE kur dugmesi", Oge<Button>(w, "ViseDugme").Visibility == Visibility.Visible);

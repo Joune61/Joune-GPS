@@ -31,16 +31,18 @@ public static class Portlar
     }
 
     public static readonly Port Kelvaroq = new Port { Ad = "Kelvaroq / Coroq", Exe = new[] { KancaDosyasi }, Kanca = true };
-    public static readonly Port Diger = new Port { Ad = null, Exe = ("larp*.exe aura*.exe scarlett*.exe thanos*.exe kittygasm*.exe dilih*.exe jaxe*.exe sousa*.exe oceandrive*.exe " +
-        "cointosser*.exe inevitable*.exe fidelity-hustler*.exe hustler*.exe bandaid.exe clancy.exe ctavi.exe darlinglucia.exe fatality.exe flint-vi*.exe justcity.exe kestrel-next.exe " +
-        "kovak.exe leila.exe leonida.exe palmline.exe pengvin*.exe port.exe ravana.exe revive-runtime.exe sixmoon.exe vivid.exe xcl.exe whiskey.exe vice-tay.exe vesper*.exe ditto.exe " +
-        "xmem.exe xmem-win.exe vice.exe vibox.exe vibox-*.exe yotikz.exe yotikz-*.exe dagorhir*.exe off-record.exe ghostx-engine.exe shadder-v10-engine.exe vcrr*.exe jhx.exe " +
+    public static readonly Port Diger = new Port { Ad = null, Exe = ("larp*.exe aura*.exe scarlett*.exe thanos*.exe kittygasm*.exe dilih*.exe sousa*.exe oceandrive*.exe " +
+        "inevitable*.exe bandaid.exe ctavi.exe fatality.exe flint-vi*.exe el1xr*.exe " +
+        "kovak.exe leonida.exe pengvin*.exe port.exe port-gellhorn.exe ravana.exe sixmoon.exe vivid.exe xcl.exe whiskey.exe vice-tay.exe vesper*.exe ditto.exe " +
+        "xmem.exe xmem-win.exe vice.exe vibox.exe vibox-*.exe dagorhir*.exe off-record.exe ghostx-engine.exe shadder-v10-engine.exe jhx.exe " +
         "legend-fac.exe viking-engine.exe sludgemu.exe jbox.exe").Split(' ') };
 
     // Sıra önemlidir: ilk uyan port seçilir, bu yüzden özel olanlar önce gelir.
     static readonly Port[] Tanima =
     {
         P("VODKA-RDNA", "vodka*.exe", "rdna"),
+        P("Anachronic", "anachronic*.exe", null),
+        P("Anachronic", "vodka*.exe", "anachronic"),
         P("Vodka Continued", "vodka-continued*.exe", null),
         P("VODKA", "vodka*.exe", null),
         P("Tequila", "tequila*.exe", null),
@@ -50,6 +52,7 @@ public static class Portlar
         P("GIMZZY", "larp*.exe", "gimzzy gimmzy"),
         P("Larp-AMD", "larp*.exe", "larp-amd"),
         P("LarpSandwich", "larpsandwich*.exe", null),
+        P("LarpSandwich", "hustler*.exe", "larpsandwich"),
         P("LarpCity / CNF-Larp", "larp*.exe cnf*.exe", null),
         P("VIctory-Bogdy", "victory*.exe", "bogdy"),
         P("ReVIctory", "revictory*.exe", null),
@@ -57,19 +60,33 @@ public static class Portlar
         P("Darner", "darner*.exe", null),
         P("FoxHound", "foxhound.exe", null),
         P("MiniXS", "minixs*.exe minivi*.exe", null),
+        P("Leila", "leila.exe", null),
+        P("Clancy", "clancy.exe", null),
+        P("Suspect Classic", "suspect-classic*.exe", null),
+        P("JustCity", "justcity.exe", null),
+        P("DarlingLucia", "darlinglucia.exe", null),
+        P("Project ReVIve", "revive-runtime.exe", null),
+        P("yotikz", "yotikz.exe yotikz-*.exe", null),
+        P("VCRR", "vcrr*.exe", null),
+        P("Kestrel-Next", "kestrel-next.exe", null),
+        P("Palmline", "palmline.exe", null),
+        P("jaxe", "jaxe*.exe", null),
+        P("Hustler / CoinTosser", "hustler*.exe cointosser*.exe fidelity-hustler*.exe", null),
         Diger
     };
 
     // Listede gösterilen sıra: en yaygın olanlar önce.
-    static readonly string[] Sira = { "VODKA", "Vodka Continued", "Larp More Better", "LarpCity / CNF-Larp", "Tequila", "VODKA-RDNA", "Larp-AMD", "GIMZZY", "LarpSandwich",
-        "VIctory-Bogdy", "VIctory", "ReVIctory", "Darner", "FoxHound", "MiniXS" };
+    static readonly string[] Sira = { "VODKA", "Vodka Continued", "Larp More Better", "Tequila", "LarpCity / CNF-Larp", "Leila", "Clancy", "Darner", "VIctory", "VIctory-Bogdy", "ReVIctory",
+        "Suspect Classic", "JustCity", "yotikz", "Project ReVIve", "DarlingLucia", "VCRR", "Kestrel-Next", "VODKA-RDNA", "Anachronic", "Larp-AMD", "GIMZZY", "LarpSandwich", "Hustler / CoinTosser", "jaxe",
+        "FoxHound", "MiniXS", "Palmline" };
 
     // Portun yanında duran ama portun kendisi olmayan programlar.
     static readonly string[] PortDegil = ("*-test *_test *-debug *_debug *-bench *_bench *setup* *install* unins* *crash* *updat* *launcher* *helper* vc_redist* build-script-* game_* gta6 gtavi " +
         "ignition xsemu revive larpgpufixer shadermaker* packtool* dxc cargo rustc *trainer* probe larp-pack sixm-server* buildengine* play-series-* play-ps5-* quicksilver* " +
         "tequila-native* larp-convert larp-baker larp-shader-baker darner-native make-pack kelvaroq* coroq*").Split(' ');
 
-    static readonly string[] AltKlasorler = { "", "bin", "engine", "runtime", "release", "dist", "app", "game", @"larp\bin", @"vodka\bin", @"target\release", @"target\dist",
+    // bin önce gelir: bazı portların (GIMZZY, LarpSandwich, yotikz) ana klasöründeki aynı adlı program yalnızca başlatıcıdır, oyunu bin içindeki çalıştırır.
+    static readonly string[] AltKlasorler = { "bin", "", "engine", "runtime", "release", "dist", "app", "game", "runner", @"runtime\bin", @"larp\bin", @"vcrr\bin", @"vodka\bin", @"target\release", @"target\dist",
         @"target\x86_64-pc-windows-msvc\release" };
 
     public static List<Port> Liste()
@@ -139,7 +156,7 @@ public static class Portlar
     static readonly string[] Atla = ("Microsoft Packages Temp Google Mozilla NVIDIA npm-cache pip JetBrains CrashDumps D3DSCache ConnectedDevicesPlatform Comms Windows ProgramData $Recycle.Bin " +
         "node_modules Users Windows.old PerfLogs Recovery WindowsApps deps incremental cache").Split(' ');
     static readonly string[] Umut = ("*larp* *vodka* *tequila* *gimzzy* *gimmzy* *ignition* *americas* *cnf* *launcher* *runner* *gta* *vise* *victory* *kelvaroq* *coroq* *xsemu* *leonida* *lmb* " +
-        "*darner* *foxhound* *minixs* revive* project* builds runners sources versions ports games target bin").Split(' ');
+        "*darner* *foxhound* *minixs* revive* *leila* *clancy* *justcity* *darling* *yotikz* *vcrr* *kestrel* *palmline* *anachronic* *hustler* *fidelity* *cointosser* *sandwich* *jaxe* project* builds runners sources versions ports games target bin").Split(' ');
 
     // Alt klasörleri gezer; adı bir portu andıran klasörlerde daha derine iner. Süre dolunca durur.
     static void Gez(string kok, int derinlik, Action<string> ekle, Stopwatch saat, int sonMs)
@@ -213,9 +230,11 @@ public static class Portlar
         }
         foreach (var m in AyarMetinleri(Path.Combine(yerel, "AmericasLauncher", "config.json")))
             if (m.Length > 3 && m[1] == ':' && Directory.Exists(m)) ekle(m);
-        foreach (var ad in new[] { "VODKA", "app.tequila.launcher", "CNF-Larp", "CNF-Larp-Community", "CNF-Larp-AMD" }) ekle(Path.Combine(yerel, ad));
+        foreach (var ad in new[] { "VODKA", "app.tequila.launcher", "tequila-n", "minixs", "CNF-Larp", "CNF-Larp-Community", "CNF-Larp-AMD", @"Programs\ReVIve" }) ekle(Path.Combine(yerel, ad));
         Gez(Path.Combine(yerel, "VIctoryBogdy", "launcher", "versions"), 1, ekle, saat, enCokMs);
         Gez(Path.Combine(yerel, "AmericasLauncher", "sources"), 4, ekle, saat, enCokMs);
+        Gez(Path.Combine(yerel, "Leila"), 3, ekle, saat, enCokMs / 3);
+        Gez(Path.Combine(yerel, "Suspect"), 3, ekle, saat, enCokMs / 3);
         Gez(yerel, 1, ekle, saat, enCokMs / 3);
         Gez(Path.Combine(yerel, "Programs"), 1, ekle, saat, enCokMs / 3);
         foreach (var k in kisisel) Gez(k, 2, ekle, saat, enCokMs * 2 / 3);

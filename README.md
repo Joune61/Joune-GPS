@@ -22,12 +22,12 @@ GTA VI'da haritada işaretlediğin rotayı **Türkçe sesle** tarif eden VISE mo
 
 ### Otomatik
 
-1. [Releases](../../releases/latest) bölümünden `Joune_GPS-1.2.0.zip` dosyasını indir ve bir klasöre çıkar.
+1. [Releases](../../releases/latest) bölümünden `Joune_GPS-1.2.1.zip` dosyasını indir ve bir klasöre çıkar.
 2. Oyunu kapat ve `Joune_GPS-Kurulum.exe` dosyasını aç. Portunu kendisi bulur; bulamazsa **Seç** ile portun `.exe` dosyasını göster.
 3. VISE yoksa ya da eskiyse program sorar. Onaylarsan son sürümünü indirip kurar.
 4. **KUR** düğmesine bas.
 
-Tanıdığı portlar: VODKA, Vodka Continued, VODKA-RDNA, Tequila, Larp More Better, LarpCity / CNF-Larp, Larp-AMD, GIMZZY, LarpSandwich, VIctory, VIctory-Bogdy, ReVIctory, Darner, FoxHound, MiniXS ve Kelvaroq / Coroq. Kelvaroq'ta VISE'ı önce Kelvaroq'un kendi **Mods** sayfasından ekle.
+Tanıdığı portlar: VODKA, Vodka Continued, Larp More Better, Tequila, LarpCity / CNF-Larp, Leila, Clancy, Darner, VIctory, VIctory-Bogdy, ReVIctory, Suspect Classic, JustCity, yotikz, Project ReVIve, DarlingLucia, VCRR, Kestrel-Next, VODKA-RDNA, Anachronic, Larp-AMD, GIMZZY, LarpSandwich, Hustler / CoinTosser, jaxe, FoxHound, MiniXS, Palmline ve Kelvaroq / Coroq. Kelvaroq'ta VISE'ı önce Kelvaroq'un kendi **Mods** sayfasından ekle.
 
 Uygulama yönetici izni istemez. İnternete yalnızca VISE sürümüne bakmak ve sen istersen VISE'ı indirmek için bağlanır. İndirdiği VISE'ı kurmadan önce yapımcısının minisign imzasıyla ve SHA-256 özetiyle doğrular. İmzalı olmadığı için Windows uyarı gösterebilir; istemezsen elle kurabilirsin.
 

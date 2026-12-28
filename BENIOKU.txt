@@ -1,4 +1,4 @@
-﻿Joune_GPS 1.2.0 - GTA VI için Türkçe sesli yol tarifi
+﻿Joune_GPS 1.2.1 - GTA VI için Türkçe sesli yol tarifi
 Gerekli: VISE
 
 OTOMATİK KURULUM

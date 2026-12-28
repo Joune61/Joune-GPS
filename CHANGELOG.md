@@ -1,5 +1,15 @@
 # Değişiklikler
 
+## [1.2.1] - 2026-12-28
+
+Yalnızca kurulum programı değişti, mod aynı.
+
+### Düzeltildi
+- GIMZZY, LarpSandwich ve yotikz'te mod başlatıcının klasörüne kuruluyordu; artık oyunu çalıştıran `bin` klasörüne kurulur.
+
+### Eklendi
+- Yeni portlar adıyla tanınır: Leila, Clancy, Suspect Classic, JustCity, yotikz, Project ReVIve, DarlingLucia, VCRR, Kestrel-Next, Anachronic, Palmline, jaxe, Hustler / CoinTosser.
+
 ## [1.2.0] - 2026-12-28
 
 ### Eklendi
