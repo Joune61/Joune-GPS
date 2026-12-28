@@ -1,0 +1,33 @@
+﻿Joune_GPS 1.0 - GTA VI için Türkçe sesli yol tarifi
+Gerekli: VISE
+
+OTOMATİK KURULUM (Vodka)
+1. Joune_GPS-Kurulum.exe dosyasını aç. Vodka klasörünü kendisi bulur;
+   bulamazsa "Seç" ile vodka.exe dosyasını göster.
+2. VISE kurulu değilse ya da yeni sürümü çıktıysa uygulama sorar. Onaylarsan son sürümü
+   resmî GitHub sayfasından indirip kurar (github.com/letilav0/VISE). Oyun kapalı olmalı.
+3. "Kur" düğmesine bas, oyun açıksa yeniden başlat.
+
+Windows "Kişisel bilgisayarınızı korudu" uyarısı gösterebilir, çünkü uygulama imzalı değildir.
+İstemezsen uygulamayı hiç açmadan aşağıdaki gibi elle kurabilirsin.
+
+ELLE KURULUM
+"scripts" klasörünü VISE'ın bulunduğu klasöre kopyala. Şöyle olmalı:
+   scripts\Joune_GPS.luau
+   scripts\Joune_GPS\ (11 ses dosyası)
+
+KURDUKTAN SONRA
+1. Başka bir sesli GPS modu kuruluysa kaldır; ikisi birlikte çalışırsa aynı anda konuşurlar.
+2. Oyunda Ayarlar > Ses bölümünden GPS sesini "Tonlar" yap.
+3. Haritada bir hedef işaretle ve sür.
+
+TUŞLAR
+END  sesi açar / kapatır
+=    sesi yükseltir (araçtayken)
+-    sesi kısar (araçtayken)
+
+KALDIRMA
+Kurulum uygulamasını açıp "Kaldır" düğmesine bas ya da elle
+scripts\Joune_GPS.luau dosyasını ve scripts\Joune_GPS klasörünü sil.
+
+Hayran yapımıdır, Rockstar Games ile bağlantısı yoktur.
