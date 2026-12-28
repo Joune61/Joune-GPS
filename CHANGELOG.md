@@ -1,5 +1,12 @@
 # Değişiklikler
 
+## [1.2.2] - 2026-12-28
+
+### Düzeltildi
+- Arka arkaya kısa aralıklı dönüşlerde sıra karışıyor, sola dönülecek yerde "sağa dönün" denebiliyordu. Artık sıradaki dönüş yapılmadan daha sonrakinin yönü söylenmez.
+- "Ardından" ile haber verilen dönüş, sırası gelince bir kez daha söylenir.
+- Yol ayrımı cümleleri çok geç ya da hemen ardından ters yöne dönülecekken söyleniyordu.
+
 ## [1.2.1] - 2026-12-28
 
 Yalnızca kurulum programı değişti, mod aynı.

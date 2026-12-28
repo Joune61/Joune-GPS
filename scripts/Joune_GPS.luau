@@ -1,4 +1,4 @@
--- Joune_GPS 1.2.0 - GTA VI için Türkçe sesli yol tarifi (VISE betiği)
+-- Joune_GPS 1.2.2 - GTA VI için Türkçe sesli yol tarifi (VISE betiği)
 --
 -- Haritada işaretlediğin rotayı okur ve dönüşleri Türkçe söyler. Rotayı ya da hedefi değiştirmez.
 -- Oyunda "GPS Sesi" ayarını "Tonlar" yap; yoksa oyunun İngilizce sesi de konuşur.
@@ -797,6 +797,14 @@ local function ayrimiSoyle(ayrim, donusler, aracMetre, hiz)
     if not ayrim or hiz <= 3 then return false end
     local ileride = ayrim.metre - aracMetre
     if ileride > hafifMesafesi(hiz) or azOnceSoylendi(ayrim.taraf) then return false end
+    if ileride < hiz * 1.6 + 8 then return false end -- cümle bitmeden ayrım geçilir; geç söylenen yön yanıltır
+    for _, d in ipairs(donusler) do
+        -- Ayrımdan hemen sonra ters yöne dönülecekse ayrım çoğunlukla dönüş şerididir; "sağdan devam edin" yanıltır.
+        local ara = d.ileride - ileride
+        if not d.donel and math.abs(d.aci) >= AYAR.donSiniri and ara > 0 and ara < 200 and (d.aci < 0) ~= (ayrim.taraf == "sagdan") then
+            return false
+        end
+    end
     for _, a in ipairs(gezi.ayrimlar) do
         if uzaklik(a.x, a.y, ayrim.x, ayrim.y) < 45 then return false end
     end
@@ -821,10 +829,17 @@ local function donusuSoyle(donusler, hiz)
     for _, d in ipairs(donusler) do
         local gecis = d.gecis or d.ileride
         if d.kayit.soylendi then
-            if gecis > 5 then
+            -- "Ardından" ile haber verilen dönüş, sırası gelince bir kez daha söylenir.
+            if d.kayit.ardindan and bekleyen == 0 and d.ileride > math.max(8, hiz * 0.9) then
+                if ses.soyle(d.aci < 0 and "sag" or "sol", ONEMLI, string.format("%.0f m, sırası geldi, dönüş %.0f, %.0f", d.ileride, d.x, d.y)) then
+                    d.kayit.ardindan = false
+                end
+                return d.ileride
+            end
+            if gecis > -3 then -- köşe gerçekten geçilene kadar sıra onundur
                 gezi.duzBekle = saat
-                onceki = { gecis = gecis, donel = d.donel, hafif = math.abs(d.aci) < AYAR.donSiniri }
-                if gecis > 8 then bekleyen = bekleyen + 1 end
+                onceki = { gecis = gecis, donel = d.donel, hafif = math.abs(d.aci) < AYAR.donSiniri, zincir = d.kayit.zincir }
+                bekleyen = bekleyen + 1
             end
         elseif d.ileride > 4 then
             local onuBekle = bekleyen > 0
@@ -835,18 +850,20 @@ local function donusuSoyle(donusler, hiz)
             local taraf = sagMi and "sagdan" or "soldan"
             local sebep = string.format("%.0f m, %.0f derece, dönüş %.0f, %.0f", d.ileride, buyukluk, d.x, d.y)
 
-            -- Peş peşe iki dönüş: ikincisi, ilkinin hemen ardından söylenir.
+            -- Peş peşe iki dönüş: ikincisi, ilkinin hemen ardından söylenir. Üçüncüsü asla: sıradaki dönüş yapılmadan
+            -- daha sonrakinin yönü duyulursa oyuncu yanlış yöne döner. İlk dönüşe çok az kaldıysa da söylenmez.
             if onuBekle and d.ileride - onceki.gecis < 45 then
-                if bekleyen == 1 and not (d.donel or onceki.donel or hafif or onceki.hafif or uMu)
+                if bekleyen == 1 and onceki.gecis > hiz * 1.5 + 4 and not onceki.zincir
+                    and not (d.donel or onceki.donel or hafif or onceki.hafif or uMu)
                     and ses.soyle(sagMi and "ardindanSag" or "ardindanSol", ONEMLI, sebep) then
-                    d.kayit.soylendi = true
+                    d.kayit.soylendi, d.kayit.ardindan, d.kayit.zincir = true, true, true
                     tarafiYaz(taraf)
                     gezi.duzBekle = saat
                 end
                 return d.ileride
             end
-            -- Hızlıyken ikincisi de erkenden menzile girer; ilkine varmadan söylenirse karışır.
-            if onuBekle and (onceki.donel or not hafif and onceki.gecis > 35) then return d.ileride end
+            -- Sıradaki dönüş yapılmadan sonraki söylenmez.
+            if onuBekle and not (hafif and onceki.hafif) then return d.ileride end
 
             if d.donel then
                 -- Henüz incelenmediyse ardındaki dönüşler de bekler.
@@ -858,7 +875,7 @@ local function donusuSoyle(donusler, hiz)
                 return d.ileride
             end
             if d.ileride <= (hafif and hafifMesafesi(hiz) or donMesafesi(hiz)) then
-                if hafif and azOnceSoylendi(taraf) then
+                if hafif and (azOnceSoylendi(taraf) or d.ileride < hiz * 1.2) then
                     d.kayit.soylendi = true
                     return d.ileride
                 end

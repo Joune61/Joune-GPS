@@ -22,7 +22,7 @@ GTA VI'da haritada işaretlediğin rotayı **Türkçe sesle** tarif eden VISE mo
 
 ### Otomatik
 
-1. [Releases](../../releases/latest) bölümünden `Joune_GPS-1.2.1.zip` dosyasını indir ve bir klasöre çıkar.
+1. [Releases](../../releases/latest) bölümünden `Joune_GPS-1.2.2.zip` dosyasını indir ve bir klasöre çıkar.
 2. Oyunu kapat ve `Joune_GPS-Kurulum.exe` dosyasını aç. Portunu kendisi bulur; bulamazsa **Seç** ile portun `.exe` dosyasını göster.
 3. VISE yoksa ya da eskiyse program sorar. Onaylarsan son sürümünü indirip kurar.
 4. **KUR** düğmesine bas.

@@ -193,7 +193,7 @@ class TemelDonusler(unittest.TestCase):
     def test_pes_pese_donusler_sirayla_soylenir(self):
         o = Oyun()
         o.sur(ciz((0, 0), (0, 600), (25, 600), (25, 1500)), 10, 700)
-        self.assertEqual([c for c in o.cumleler() if "donun" in c], ["300-metre-sonra-saga-donun", "saga-donun", "ardindan-sola-donun"])
+        self.assertEqual([c for c in o.cumleler() if "donun" in c], ["300-metre-sonra-saga-donun", "saga-donun", "ardindan-sola-donun", "sola-donun"])
 
     def test_ardindan_cumlesi_ilk_donusten_once_biter(self):
         for ara in (15, 25, 40):
@@ -217,6 +217,92 @@ class TemelDonusler(unittest.TestCase):
         self.assertEqual([c for c in o.cumleler() if "donun" in c], ["300-metre-sonra-saga-donun", "saga-donun", "100-metre-sonra-sola-donun", "sola-donun"])
         yer = next(k for c, k in o.soylenen if c == "100-metre-sonra-sola-donun")
         self.assertTrue(85 <= 200 - yer[0] <= 125, yer)
+
+
+YON = {"saga-donun": "sag", "sola-donun": "sol", "mumkun-oldugunda-u-donusu-yapin": "u"}
+
+
+def yanlis_yonler(koseler, hiz, aralik=12):
+    """Rotayı sürer. Her köşeye gelindiğinde duyulan son yön o köşeninki olmalıdır; olmayanları döndürür.
+
+    Tek istisna: "Sağa dönün. Ardından sola dönün." Bu ikili birlikte söylenir ve ilk yön sıradaki köşenindir.
+    """
+    yol = ciz(*koseler, aralik=aralik)
+    o = Oyun()
+    o.yol_mu = yol_uzerinde(yol)
+    yerler, yonler = [], []
+    for i in range(1, len(koseler) - 1):
+        (ax, ay), (bx, by), (cx, cy) = koseler[i - 1:i + 2]
+        yerler.append(uzunluk(ciz(*koseler[:i + 1], aralik=aralik)))
+        yonler.append("sol" if (bx - ax) * (cy - by) - (by - ay) * (cx - bx) > 0 else "sag")
+    hatalar, sira, d, duyulan = [], 0, 0.0, []
+    toplam = uzunluk(yol)
+    while sira < len(yerler):
+        if d >= yerler[sira] - 4:  # dönmeye başlanan yer
+            son = duyulan[-1] if duyulan else None
+            if son and son[0] == "ardindan": son = duyulan[-2]
+            if not son or son[1] != yonler[sira]: hatalar.append((sira + 1, yonler[sira], [c for c, _ in o.soylenen][-4:]))
+            sira += 1
+        o.konum, o.hiz, o.rota, o.kalan = nokta(yol, d), hiz, kalan_yol(yol, d), toplam - d
+        adet = len(o.soylenen)
+        o.adim()
+        for c, _ in o.soylenen[adet:]:
+            for ek, yon in YON.items():
+                if c.endswith(ek): duyulan.append((c[:-len(ek)].rstrip("-"), yon))
+        d += hiz * 0.1
+    return hatalar
+
+
+class SiradakiYon(unittest.TestCase):
+    # 28 Aralık 2026'da oyunda yanlış söylenen yer (günlükteki dönüş noktaları)
+    OYUNDAKI = [(-2873, 797), (-2841, 794), (-2781, 810), (-2774, 795), (-2740, 800), (-2732, 765), (-2693, 788), (-2413, 515), (-2150, 715)]
+
+    def test_oyunda_yanlis_soylenen_yer(self):
+        for hiz in (8, 12, 14):
+            with self.subTest(hiz=hiz): self.assertEqual([h for h in yanlis_yonler(self.OYUNDAKI, hiz) if h[0] > 1], [])
+
+    def test_arka_arkaya_kisa_aralikli_donusler(self):
+        self.rastgele(random.Random(7), 40)
+
+    def rastgele(self, r, adet):
+        for deneme in range(adet):
+            x, y, yon, koseler = 0.0, 0.0, 90.0, [(0, 0), (0, 350)]
+            y = 350.0
+            isaret = 0
+            for _ in range(5):
+                yeni = r.choice([-1, 1])
+                # Aynı yöne 45 metreden yakın iki dönüş U dönüşüdür, ayrı ayrı söylenmez.
+                if yeni == isaret and math.dist(koseler[-1], koseler[-2]) < 45: yeni = -yeni
+                isaret = yeni
+                yon += yeni * r.uniform(65, 110)
+                boy = r.uniform(18, 90)
+                x, y = x + boy * math.cos(math.radians(yon)), y + boy * math.sin(math.radians(yon))
+                koseler.append((x, y))
+            koseler.append((x + 500 * math.cos(math.radians(yon)), y + 500 * math.sin(math.radians(yon))))
+            if any(math.dist(a, b) < 15 for i, a in enumerate(koseler) for b in koseler[i + 2:]): continue  # kendini kesen rota
+            hiz = r.choice([6, 9, 12])
+            with self.subTest(deneme=deneme, hiz=hiz): self.assertEqual(yanlis_yonler(koseler[:-1], hiz), [])
+
+
+class GecVeCelisenAyrim(unittest.TestCase):
+    """Sağa ayrılan yol 400. metrede başlar; doğru cümle "soldan devam edin"."""
+
+    def cumleler(self, hiz, bas=200, donus=None):
+        o = Oyun()
+        yan = AyniYoldanDonus.yan_yol(1)
+        o.yol_mu = lambda x, y, z: yan(x, y, z) or (donus is not None and abs(y - donus) <= 5)
+        yol = ciz((0, bas), (0, donus), (900, donus), aralik=4) if donus else ciz((0, bas), (0, 1400), aralik=4)
+        o.sur(yol, hiz, 420 - bas)
+        return [c for c in o.cumleler() if c == "soldan-devam-edin"]
+
+    def test_zamaninda_soylenir(self):
+        self.assertEqual(self.cumleler(20), ["soldan-devam-edin"])
+
+    def test_dibine_gelince_soylenmez(self):
+        self.assertEqual(self.cumleler(37, bas=300), [])
+
+    def test_hemen_ardindan_ters_yone_donulecekse_soylenmez(self):
+        self.assertEqual(self.cumleler(20, donus=560), [])
 
 
 SIRA = ("birinci", "ikinci", "ucuncu", "dorduncu")
