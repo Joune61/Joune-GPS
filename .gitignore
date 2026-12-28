@@ -1,0 +1,7 @@
+# Derlenen uygulama ve surum paketleri depoya degil, Releases bolumune konur
+*.exe
+*.zip
+*.log
+*.yedek*
+Thumbs.db
+desktop.ini
